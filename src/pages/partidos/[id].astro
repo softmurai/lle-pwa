@@ -170,6 +170,9 @@ const pbpIcon = (ev: { type?: string; icon?: string }) =>
 	ev.type === 'FOUL' ? '📢' : (ev.icon || '•');
 
 const hasMatchContent = isLive || isFinished || rows.length > 0 || hasQuarterScores || initialPbp.length > 0;
+const hasIndividualStats = liveStats
+	? unifiedHomePlayers.length + unifiedAwayPlayers.length > 0
+	: rows.length > 0;
 
 const totals = (list: BoxScoreRow[]) =>
 	list.reduce(
@@ -464,7 +467,7 @@ const displayAwayScore = live ? live.away_score : match?.away_score ?? null;
 							data-match-tab="resumen"
 							aria-selected="true"
 							data-active
-							class="match-tab-btn rounded-full border border-transparent px-3 py-2 text-sm font-semibold text-gray-600 transition hover:border-[#641B24]/40"
+							class="match-tab-btn rounded-full border border-transparent px-3 py-2 text-sm font-semibold text-gray-600 transition"
 						>
 							Resumen
 						</button>
@@ -473,13 +476,106 @@ const displayAwayScore = live ? live.away_score : match?.away_score ?? null;
 							role="tab"
 							data-match-tab="jugadas"
 							aria-selected="false"
-							class="match-tab-btn rounded-full border border-transparent px-3 py-2 text-sm font-semibold text-gray-600 transition hover:border-[#641B24]/40"
+							class="match-tab-btn rounded-full border border-transparent px-3 py-2 text-sm font-semibold text-gray-600 transition"
 						>
 							Jugadas
 						</button>
 					</div>
 
 					<div id="tab-resumen" data-tab-panel="resumen" class="mt-4 space-y-5">
+						{!hasIndividualStats && (
+							<div
+								id="mvp-empty"
+								class="rounded-2xl border border-dashed border-gray-300 bg-white p-8 text-center text-gray-500"
+							>
+								Aún no hay estadísticas individuales para este partido
+							</div>
+						)}
+
+						<section
+							id="mvp-section"
+							class:list={['overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm', !hasIndividualStats && 'hidden']}
+						>
+							<div class="border-b border-gray-200 bg-gray-50 px-4 py-2.5">
+								<h2 class="text-xs font-semibold uppercase tracking-wide text-gray-600">
+									Jugador destacado
+								</h2>
+							</div>
+							<div id="resumen-mvp" class="p-4">
+								{overallMvp ? (
+									<div class="space-y-4">
+										<div class="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-200 bg-amber-50/70 p-4">
+											<div class="min-w-0">
+												<span class="inline-flex items-center gap-1 rounded-full bg-amber-500 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-white">
+													★ Destacado del partido
+												</span>
+												<p class="mt-1.5 truncate text-lg font-bold text-gray-900">
+													<span class="mr-1.5 font-mono text-sm text-gray-500">
+														#{overallMvp.number}
+													</span>
+													{overallMvp.name}
+												</p>
+												<p class="text-xs font-medium text-gray-600">
+													{overallMvp.teamName}
+												</p>
+											</div>
+											<div class="flex items-center gap-4 text-center">
+												<div>
+													<div class="font-display text-3xl leading-none tabular-nums text-[#641B24]">
+														{overallMvp.points}
+													</div>
+													<div class="mt-0.5 text-[10px] font-semibold uppercase text-gray-500">
+														PTS
+													</div>
+												</div>
+												<div class="h-8 w-px bg-amber-200" />
+												<div class="flex gap-3 text-xs tabular-nums text-gray-700">
+													<div><div class="font-semibold">{overallMvp.fg2}</div><div class="text-[10px] text-gray-500">2P</div></div>
+													<div><div class="font-semibold">{overallMvp.fg3}</div><div class="text-[10px] text-gray-500">3P</div></div>
+													<div><div class="font-semibold">{overallMvp.ftm}/{overallMvp.fta}</div><div class="text-[10px] text-gray-500">TL</div></div>
+													<div><div class="font-semibold">{overallMvp.fouls}</div><div class="text-[10px] text-gray-500">FAL</div></div>
+												</div>
+											</div>
+										</div>
+
+										{(bestHome || bestAway) && (
+											<div class="grid gap-3 sm:grid-cols-2">
+												{[
+													{ label: match.home_team, player: bestHome },
+													{ label: match.away_team, player: bestAway },
+												].map(
+													({ label, player }) =>
+														player && (
+															<div class="flex items-center justify-between gap-3 rounded-2xl border border-gray-200 bg-gray-50/70 px-3.5 py-2.5">
+																<div class="min-w-0">
+																	<p class="text-[11px] font-semibold uppercase tracking-wide text-gray-500">
+																		{label}
+																	</p>
+																	<p class="truncate text-sm font-semibold text-gray-900">
+																		<span class="mr-1 font-mono text-xs text-gray-400">
+																			#{player.number}
+																		</span>
+																		{player.name}
+																	</p>
+																</div>
+																<div class="shrink-0 text-right tabular-nums">
+																	<span class="font-display text-2xl text-gray-900">
+																		{player.points}
+																	</span>
+																	<span class="ml-1 text-[10px] font-semibold uppercase text-gray-500">
+																		pts
+																	</span>
+																</div>
+															</div>
+														),
+												)}
+											</div>
+										)}
+									</div>
+								) : null}
+							</div>
+						</section>
+
 						<div
 							id="resumen-boxscore"
 							class="space-y-6 lg:grid lg:grid-cols-2 lg:items-start lg:gap-6 lg:space-y-0"
@@ -640,86 +736,7 @@ const displayAwayScore = live ? live.away_score : match?.away_score ?? null;
 							) : null}
 						</div>
 
-						<section class="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm">
-							<div class="border-b border-gray-200 bg-gray-50 px-4 py-2.5">
-								<h2 class="text-xs font-semibold uppercase tracking-wide text-gray-600">
-									Jugador destacado
-								</h2>
-							</div>
-							<div id="resumen-mvp" class="p-4">
-								{overallMvp ? (
-									<div class="space-y-4">
-										<div class="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-200 bg-amber-50/70 p-4">
-											<div class="min-w-0">
-												<span class="inline-flex items-center gap-1 rounded-full bg-amber-500 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-white">
-													★ Destacado del partido
-												</span>
-												<p class="mt-1.5 truncate text-lg font-bold text-gray-900">
-													<span class="mr-1.5 font-mono text-sm text-gray-500">
-														#{overallMvp.number}
-													</span>
-													{overallMvp.name}
-												</p>
-												<p class="text-xs font-medium text-gray-600">
-													{overallMvp.teamName}
-												</p>
-											</div>
-											<div class="flex items-center gap-4 text-center">
-												<div>
-													<div class="font-display text-3xl leading-none tabular-nums text-[#641B24]">
-														{overallMvp.points}
-													</div>
-													<div class="mt-0.5 text-[10px] font-semibold uppercase text-gray-500">
-														PTS
-													</div>
-												</div>
-												<div class="h-8 w-px bg-amber-200" />
-												<div class="flex gap-3 text-xs tabular-nums text-gray-700">
-													<div><div class="font-semibold">{overallMvp.fg2}</div><div class="text-[10px] text-gray-500">2P</div></div>
-													<div><div class="font-semibold">{overallMvp.fg3}</div><div class="text-[10px] text-gray-500">3P</div></div>
-													<div><div class="font-semibold">{overallMvp.ftm}/{overallMvp.fta}</div><div class="text-[10px] text-gray-500">TL</div></div>
-													<div><div class="font-semibold">{overallMvp.fouls}</div><div class="text-[10px] text-gray-500">FAL</div></div>
-												</div>
-											</div>
-										</div>
 
-										{(bestHome || bestAway) && (
-											<div class="grid gap-3 sm:grid-cols-2">
-												{[
-													{ label: match.home_team, player: bestHome },
-													{ label: match.away_team, player: bestAway },
-												].map(
-													({ label, player }) =>
-														player && (
-															<div class="flex items-center justify-between gap-3 rounded-2xl border border-gray-200 bg-gray-50/70 px-3.5 py-2.5">
-																<div class="min-w-0">
-																	<p class="text-[11px] font-semibold uppercase tracking-wide text-gray-500">
-																		{label}
-																	</p>
-																	<p class="truncate text-sm font-semibold text-gray-900">
-																		<span class="mr-1 font-mono text-xs text-gray-400">
-																			#{player.number}
-																		</span>
-																		{player.name}
-																	</p>
-																</div>
-																<div class="shrink-0 text-right tabular-nums">
-																	<span class="font-display text-2xl text-gray-900">
-																		{player.points}
-																	</span>
-																	<span class="ml-1 text-[10px] font-semibold uppercase text-gray-500">
-																		pts
-																	</span>
-																</div>
-															</div>
-														),
-												)}
-											</div>
-										)}
-									</div>
-								) : null}
-							</div>
-						</section>
 
 						{isFinished && hasQuarterScores && (
 							<QuarterChart
@@ -1033,6 +1050,8 @@ const displayAwayScore = live ? live.away_score : match?.away_score ?? null;
 		const clockEl = document.getElementById('live-clock');
 		const resumenQuartersEl = document.getElementById('resumen-quarters');
 		const resumenMvpEl = document.getElementById('resumen-mvp');
+		const mvpSectionEl = document.getElementById('mvp-section');
+		const mvpEmptyEl = document.getElementById('mvp-empty');
 		const resumenBoxEl = document.getElementById('resumen-boxscore');
 		const jugadasListEl = document.getElementById('jugadas-list');
 
@@ -1128,7 +1147,10 @@ const displayAwayScore = live ? live.away_score : match?.away_score ?? null;
 						];
 						liveMetaBar.innerHTML = sides.map((s) => `<div class="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-gray-200 bg-white px-3 py-2 shadow-xs"><span class="font-semibold text-gray-800">${esc(s.name)}</span><div class="flex items-center gap-2"><span class="text-gray-600">Faltas: <strong class="tabular-nums text-gray-900">${s.fouls}/5</strong></span>${s.fouls >= 5 ? '<span class="rounded-2xl bg-red-600 px-1.5 py-0.5 text-[10px] font-bold text-white">BONUS</span>' : ''}<span class="text-gray-400">·</span><span class="text-gray-600">TM: <strong class="tabular-nums text-gray-900">${s.to}/${s.toMax}</strong></span></div></div>`).join('');
 					}
-					if (resumenMvpEl) resumenMvpEl.innerHTML = renderMvp(hList, aList);
+					const mvpHtml = renderMvp(hList, aList);
+					if (resumenMvpEl) resumenMvpEl.innerHTML = mvpHtml;
+					mvpSectionEl?.classList.toggle('hidden', !mvpHtml);
+					mvpEmptyEl?.classList.toggle('hidden', Boolean(mvpHtml));
 					if (resumenBoxEl) resumenBoxEl.innerHTML = renderTeamTable(homeName, hList, meta?.onCourt?.home || []) + renderTeamTable(awayName, aList, meta?.onCourt?.away || []);
 				}
 
