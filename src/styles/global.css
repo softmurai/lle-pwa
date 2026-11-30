@@ -162,14 +162,6 @@ th[data-sort].sorted-asc::after {
 	text-shadow: 0 1px 3px rgb(0 0 0 / 0.45);
 }
 
-/* iOS-style continuous corners where the browser supports them (Chrome 139+,
-   Safari 27.3+); everyone else keeps the plain border-radius. */
-@supports (corner-shape: squircle) {
-	.glass-nav,
-	.bottom-nav-pill {
-		corner-shape: squircle;
-	}
-}
 
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
 	.glass-nav {

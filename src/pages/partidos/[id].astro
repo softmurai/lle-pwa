@@ -166,6 +166,9 @@ const initialPbp: PbpEvent[] = (() => {
 	}
 })();
 
+const pbpIcon = (ev: { type?: string; icon?: string }) =>
+	ev.type === 'FOUL' ? '📢' : (ev.icon || '•');
+
 const hasMatchContent = isLive || isFinished || rows.length > 0 || hasQuarterScores || initialPbp.length > 0;
 
 const totals = (list: BoxScoreRow[]) =>
@@ -207,8 +210,8 @@ const nameClasses = (outcome: TeamOutcome | null, align: '' | 'text-right') => {
 	const base = `truncate font-display uppercase tracking-wide ${align}`;
 	if (!outcome) return `${base} text-lg sm:text-3xl`;
 	if (outcome === 'win')
-		return `${base} rounded-lg bg-emerald-100 px-3 py-1 text-xl text-emerald-700 sm:text-3xl`;
-	return `${base} rounded-lg bg-rose-100 px-3 py-1 text-xl text-rose-700 sm:text-3xl`;
+		return `${base} rounded-xl bg-emerald-100 px-3 py-1 text-xl text-emerald-700 sm:text-3xl`;
+	return `${base} rounded-xl bg-rose-100 px-3 py-1 text-xl text-rose-700 sm:text-3xl`;
 };
 
 const displayHomeScore = live ? live.home_score : match?.home_score ?? null;
@@ -311,6 +314,12 @@ const displayAwayScore = live ? live.away_score : match?.away_score ?? null;
 					)}
 				</div>
 
+				{moved && match.original_date && (
+					<div class="mt-3">
+						<MovedBadge originalDate={match.original_date} date={match.date} />
+					</div>
+				)}
+
 				<div class="mt-4 flex items-center justify-between gap-2 rounded-2xl border border-gray-200 bg-white p-3 shadow-sm sm:gap-4 sm:p-5">
 					<div class="flex min-w-0 flex-1 items-center gap-2 sm:justify-between">
 						<a
@@ -334,7 +343,7 @@ const displayAwayScore = live ? live.away_score : match?.away_score ?? null;
 					</div>
 					<div id="hero-score-wrap" class="shrink-0">
 						{live ? (
-							<span class="inline-flex shrink-0 items-center rounded-lg bg-gray-900 px-3 py-1.5 font-display text-2xl tracking-wider tabular-nums text-white ring-2 ring-red-500/70 sm:rounded-xl sm:px-6 sm:py-2.5 sm:text-4xl">
+							<span class="inline-flex shrink-0 items-center rounded-xl bg-gray-900 px-3 py-1.5 font-display text-2xl tracking-wider tabular-nums text-white ring-2 ring-red-500/70 sm:rounded-xl sm:px-6 sm:py-2.5 sm:text-4xl">
 								{`${live.home_score} – ${live.away_score}`}
 							</span>
 						) : (
@@ -371,14 +380,14 @@ const displayAwayScore = live ? live.away_score : match?.away_score ?? null;
 					<div
 						id="live-banner"
 						class:list={[
-							'mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-red-200 bg-red-50 px-4 py-2.5 text-sm',
+							'mt-3 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-red-200 bg-red-50 px-4 py-2.5 text-sm',
 							!live && 'hidden',
 						]}
 					>
 						<div class="flex items-center gap-2 font-semibold text-red-700">
 							<span class="h-2.5 w-2.5 animate-pulse rounded-full bg-red-600" />
 							<span>EN DIRECTO</span>
-							<span id="live-period" class="rounded bg-red-600 px-1.5 py-0.5 text-xs text-white">
+							<span id="live-period" class="rounded-2xl bg-red-600 px-1.5 py-0.5 text-xs text-white">
 								{live ? (live.period > 4 ? `PR${live.period - 4}` : `Q${live.period}`) : 'Q1'}
 							</span>
 							<span id="live-clock" class="font-mono text-base text-red-900">
@@ -413,14 +422,14 @@ const displayAwayScore = live ? live.away_score : match?.away_score ?? null;
 								toMax: liveMeta?.timeouts?.max ?? 2,
 							},
 						].map((side) => (
-							<div class="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-gray-200 bg-white px-3 py-2 shadow-xs">
+							<div class="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-gray-200 bg-white px-3 py-2 shadow-xs">
 								<span class="font-semibold text-gray-800">{side.name}</span>
 								<div class="flex items-center gap-2">
 									<span class="text-gray-600">
 										Faltas: <strong class="tabular-nums text-gray-900">{side.fouls}/5</strong>
 									</span>
 									{side.fouls >= 5 && (
-										<span class="rounded bg-red-600 px-1.5 py-0.5 text-[10px] font-bold text-white">
+										<span class="rounded-2xl bg-red-600 px-1.5 py-0.5 text-[10px] font-bold text-white">
 											BONUS
 										</span>
 									)}
@@ -437,9 +446,9 @@ const displayAwayScore = live ? live.away_score : match?.away_score ?? null;
 				{!hasMatchContent && (
 					<div
 						id="empty-stats-banner"
-						class="mt-6 rounded-xl border border-dashed border-gray-300 bg-white p-8 text-center text-gray-500"
+						class="mt-6 rounded-2xl border border-dashed border-gray-300 bg-white p-8 text-center text-gray-500"
 					>
-						Aún no hay estadísticas de jugadores para este partido
+						Aún no hay estadísticas para este partido
 					</div>
 				)}
 
@@ -447,261 +456,32 @@ const displayAwayScore = live ? live.away_score : match?.away_score ?? null;
 					<div
 						role="tablist"
 						aria-label="Secciones del partido"
-						class="grid grid-cols-3 gap-1 rounded-xl border border-gray-200 bg-gray-100 p-1"
+						class="grid grid-cols-2 gap-1 rounded-full border-2 border-gray-300 bg-gray-100 p-1"
 					>
 						<button
 							type="button"
 							role="tab"
 							data-match-tab="resumen"
 							aria-selected="true"
-							class="match-tab-btn rounded-lg bg-white px-3 py-2 text-sm font-semibold text-[#641B24] shadow-sm transition"
+							data-active
+							class="match-tab-btn rounded-full border border-transparent px-3 py-2 text-sm font-semibold text-gray-600 transition hover:border-[#641B24]/40"
 						>
 							Resumen
 						</button>
 						<button
 							type="button"
 							role="tab"
-							data-match-tab="tiros"
-							aria-selected="false"
-							class="match-tab-btn rounded-lg px-3 py-2 text-sm font-semibold text-gray-600 transition hover:text-gray-900"
-						>
-							Tiros
-						</button>
-						<button
-							type="button"
-							role="tab"
 							data-match-tab="jugadas"
 							aria-selected="false"
-							class="match-tab-btn rounded-lg px-3 py-2 text-sm font-semibold text-gray-600 transition hover:text-gray-900"
+							class="match-tab-btn rounded-full border border-transparent px-3 py-2 text-sm font-semibold text-gray-600 transition hover:border-[#641B24]/40"
 						>
 							Jugadas
 						</button>
 					</div>
 
 					<div id="tab-resumen" data-tab-panel="resumen" class="mt-4 space-y-5">
-						<section class="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm">
-							<div class="flex items-center justify-between border-b border-gray-200 bg-gray-50 px-4 py-2.5">
-								<h2 class="text-xs font-semibold uppercase tracking-wide text-gray-600">
-									Puntos por cuartos
-								</h2>
-								{isFinished && (
-									<span class="rounded-full bg-gray-200 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-gray-700">
-										Final
-									</span>
-								)}
-							</div>
-							<div id="resumen-quarters" class="overflow-x-auto">
-								{hasQuarterScores || isLive ? (
-									<table class="w-full text-center text-sm">
-										<thead class="border-b border-gray-100 bg-gray-50/50 text-xs text-gray-500">
-											<tr>
-												<th class="px-4 py-2 text-left font-medium">Equipo</th>
-												{visibleQuarterLabels.map((lbl) => (
-													<th class="px-2.5 py-2 font-medium">{lbl}</th>
-												))}
-												<th class="px-4 py-2 text-right font-bold text-gray-700">Total</th>
-											</tr>
-										</thead>
-										<tbody>
-											<tr class="border-b border-gray-100">
-												<td class="px-4 py-2.5 text-left font-medium text-gray-900">
-													{match.home_team}
-												</td>
-												{visibleQuarterLabels.map((_, i) => (
-													<td class="px-2.5 py-2.5 tabular-nums text-gray-700">
-														{homePeriods[i] ?? '–'}
-													</td>
-												))}
-												<td class="px-4 py-2.5 text-right font-bold tabular-nums text-gray-900">
-													{displayHomeScore ?? '–'}
-												</td>
-											</tr>
-											<tr>
-												<td class="px-4 py-2.5 text-left font-medium text-gray-900">
-													{match.away_team}
-												</td>
-												{visibleQuarterLabels.map((_, i) => (
-													<td class="px-2.5 py-2.5 tabular-nums text-gray-700">
-														{awayPeriods[i] ?? '–'}
-													</td>
-												))}
-												<td class="px-4 py-2.5 text-right font-bold tabular-nums text-gray-900">
-													{displayAwayScore ?? '–'}
-												</td>
-											</tr>
-										</tbody>
-									</table>
-								) : (
-									<p class="p-4 text-center text-sm text-gray-500">
-										Sin parciales por cuartos registrados.
-									</p>
-								)}
-							</div>
-						</section>
-
-						<section class="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm">
-							<div class="border-b border-gray-200 bg-gray-50 px-4 py-2.5">
-								<h2 class="text-xs font-semibold uppercase tracking-wide text-gray-600">
-									Jugador destacado
-								</h2>
-							</div>
-							<div id="resumen-mvp" class="p-4">
-								{overallMvp ? (
-									<div class="space-y-4">
-										<div class="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-200 bg-amber-50/70 p-4">
-											<div class="min-w-0">
-												<span class="inline-flex items-center gap-1 rounded-full bg-amber-500 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-white">
-													★ Destacado del partido
-												</span>
-												<p class="mt-1.5 truncate text-lg font-bold text-gray-900">
-													<span class="mr-1.5 font-mono text-sm text-gray-500">
-														#{overallMvp.number}
-													</span>
-													{overallMvp.name}
-												</p>
-												<p class="text-xs font-medium text-gray-600">
-													{overallMvp.teamName}
-												</p>
-											</div>
-											<div class="flex items-center gap-4 text-center">
-												<div>
-													<div class="font-display text-3xl leading-none tabular-nums text-[#641B24]">
-														{overallMvp.points}
-													</div>
-													<div class="mt-0.5 text-[10px] font-semibold uppercase text-gray-500">
-														PTS
-													</div>
-												</div>
-												<div class="h-8 w-px bg-amber-200" />
-												<div class="flex gap-3 text-xs tabular-nums text-gray-700">
-													<div><div class="font-semibold">{overallMvp.fg2}</div><div class="text-[10px] text-gray-500">2P</div></div>
-													<div><div class="font-semibold">{overallMvp.fg3}</div><div class="text-[10px] text-gray-500">3P</div></div>
-													<div><div class="font-semibold">{overallMvp.ftm}/{overallMvp.fta}</div><div class="text-[10px] text-gray-500">TL</div></div>
-													<div><div class="font-semibold">{overallMvp.fouls}</div><div class="text-[10px] text-gray-500">FAL</div></div>
-												</div>
-											</div>
-										</div>
-
-										{(bestHome || bestAway) && (
-											<div class="grid gap-3 sm:grid-cols-2">
-												{[
-													{ label: match.home_team, player: bestHome },
-													{ label: match.away_team, player: bestAway },
-												].map(
-													({ label, player }) =>
-														player && (
-															<div class="flex items-center justify-between gap-3 rounded-lg border border-gray-200 bg-gray-50/70 px-3.5 py-2.5">
-																<div class="min-w-0">
-																	<p class="text-[11px] font-semibold uppercase tracking-wide text-gray-500">
-																		{label}
-																	</p>
-																	<p class="truncate text-sm font-semibold text-gray-900">
-																		<span class="mr-1 font-mono text-xs text-gray-400">
-																			#{player.number}
-																		</span>
-																		{player.name}
-																	</p>
-																</div>
-																<div class="shrink-0 text-right tabular-nums">
-																	<span class="font-display text-2xl text-gray-900">
-																		{player.points}
-																	</span>
-																	<span class="ml-1 text-[10px] font-semibold uppercase text-gray-500">
-																		pts
-																	</span>
-																</div>
-															</div>
-														),
-												)}
-											</div>
-										)}
-									</div>
-								) : (
-									<p class="text-center text-sm text-gray-500">
-										Aún no hay anotadores registrados.
-									</p>
-								)}
-							</div>
-						</section>
-
-						{hasQuarterScores && !isLive && (
-							<div>
-								<QuarterChart
-									home={homePeriods}
-									away={awayPeriods}
-									homeName={match.home_team}
-									awayName={match.away_team}
-									homeShort={match.home_short}
-									awayShort={match.away_short}
-								/>
-							</div>
-						)}
-
-						{(moved || match.observations) && (
-							<div class="space-y-3">
-								{moved && match.original_date && (
-									<MovedBadge originalDate={match.original_date} date={match.date} />
-								)}
-								{match.observations && (
-									<div class="rounded-xl border border-gray-200 bg-white p-4 shadow-sm">
-										<h2 class="text-xs font-semibold uppercase tracking-wide text-gray-500">
-											Observaciones
-										</h2>
-										<p class="mt-1 whitespace-pre-line text-sm text-gray-700">
-											{match.observations}
-										</p>
-									</div>
-								)}
-							</div>
-						)}
-
-						{match.acta_photo_key && (
-							<div>
-								<button
-									type="button"
-									data-acta-open
-									class="flex w-full items-center justify-center gap-2.5 rounded-xl bg-[#641B24] px-6 py-3 text-sm font-semibold uppercase tracking-wide text-white shadow-sm transition hover:bg-[#7a2130] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#641B24]/40 focus-visible:ring-offset-2 sm:mx-auto sm:w-fit"
-								>
-									<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-										<rect width="8" height="4" x="8" y="2" rx="1" ry="1"></rect>
-										<path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"></path>
-										<path d="M12 11h4"></path><path d="M12 16h4"></path><path d="M8 11h.01"></path><path d="M8 16h.01"></path>
-									</svg>
-									Ver acta
-								</button>
-
-								<dialog
-									id="acta-dialog"
-									aria-label="Acta del partido"
-									class="m-auto max-h-none max-w-none border-0 bg-transparent p-0"
-								>
-									<div data-acta-backdrop class="relative flex items-center justify-center">
-										<img
-											src={`/${match.acta_photo_key}`}
-											alt={`Acta del partido ${match.home_team} contra ${match.away_team}`}
-											loading="eager"
-											decoding="async"
-											class="h-auto max-h-[85dvh] w-auto max-w-[92vw] rounded-xl bg-white object-contain shadow-2xl"
-										/>
-									</div>
-									<button
-										type="button"
-										data-acta-close
-										aria-label="Cerrar"
-										class="absolute right-3 top-3 flex h-9 w-9 items-center justify-center rounded-full bg-black/60 text-white transition hover:bg-black/80 focus:outline-none focus-visible:ring-2 focus-visible:ring-white"
-									>
-										<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-											<path d="M18 6 6 18"></path><path d="m6 6 12 12"></path>
-										</svg>
-									</button>
-								</dialog>
-							</div>
-						)}
-					</div>
-
-					<div id="tab-tiros" data-tab-panel="tiros" class="mt-4 hidden">
 						<div
-							id="tiros-boxscore"
+							id="resumen-boxscore"
 							class="space-y-6 lg:grid lg:grid-cols-2 lg:items-start lg:gap-6 lg:space-y-0"
 						>
 							{liveStats ? (
@@ -711,7 +491,7 @@ const displayAwayScore = live ? live.away_score : match?.away_score ?? null;
 								].map(({ teamId, teamName, list, onCourt }) => {
 									const t = liveTotals(list);
 									return (
-										<section class="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm">
+										<section class="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm">
 											<div class="flex items-center justify-between border-b border-gray-200 bg-gray-50 px-4 py-3">
 												<h2 class="font-semibold">
 													<a
@@ -788,7 +568,7 @@ const displayAwayScore = live ? live.away_score : match?.away_score ?? null;
 								].map(({ teamId, teamName, rows: teamRows }) => {
 									const t = totals(teamRows);
 									return (
-										<section class="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm">
+										<section class="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm">
 											<h2 class="border-b border-gray-200 bg-gray-50 px-4 py-3 font-semibold">
 												<a
 													href={`/equipos/${teamId}`}
@@ -857,16 +637,215 @@ const displayAwayScore = live ? live.away_score : match?.away_score ?? null;
 										</section>
 									);
 								})
-							) : (
-								<div class="col-span-2 rounded-xl border border-dashed border-gray-300 bg-white p-8 text-center text-gray-500">
-									Aún no hay estadísticas de tiros para este partido.
-								</div>
-							)}
+							) : null}
 						</div>
+
+						<section class="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm">
+							<div class="border-b border-gray-200 bg-gray-50 px-4 py-2.5">
+								<h2 class="text-xs font-semibold uppercase tracking-wide text-gray-600">
+									Jugador destacado
+								</h2>
+							</div>
+							<div id="resumen-mvp" class="p-4">
+								{overallMvp ? (
+									<div class="space-y-4">
+										<div class="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-200 bg-amber-50/70 p-4">
+											<div class="min-w-0">
+												<span class="inline-flex items-center gap-1 rounded-full bg-amber-500 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-white">
+													★ Destacado del partido
+												</span>
+												<p class="mt-1.5 truncate text-lg font-bold text-gray-900">
+													<span class="mr-1.5 font-mono text-sm text-gray-500">
+														#{overallMvp.number}
+													</span>
+													{overallMvp.name}
+												</p>
+												<p class="text-xs font-medium text-gray-600">
+													{overallMvp.teamName}
+												</p>
+											</div>
+											<div class="flex items-center gap-4 text-center">
+												<div>
+													<div class="font-display text-3xl leading-none tabular-nums text-[#641B24]">
+														{overallMvp.points}
+													</div>
+													<div class="mt-0.5 text-[10px] font-semibold uppercase text-gray-500">
+														PTS
+													</div>
+												</div>
+												<div class="h-8 w-px bg-amber-200" />
+												<div class="flex gap-3 text-xs tabular-nums text-gray-700">
+													<div><div class="font-semibold">{overallMvp.fg2}</div><div class="text-[10px] text-gray-500">2P</div></div>
+													<div><div class="font-semibold">{overallMvp.fg3}</div><div class="text-[10px] text-gray-500">3P</div></div>
+													<div><div class="font-semibold">{overallMvp.ftm}/{overallMvp.fta}</div><div class="text-[10px] text-gray-500">TL</div></div>
+													<div><div class="font-semibold">{overallMvp.fouls}</div><div class="text-[10px] text-gray-500">FAL</div></div>
+												</div>
+											</div>
+										</div>
+
+										{(bestHome || bestAway) && (
+											<div class="grid gap-3 sm:grid-cols-2">
+												{[
+													{ label: match.home_team, player: bestHome },
+													{ label: match.away_team, player: bestAway },
+												].map(
+													({ label, player }) =>
+														player && (
+															<div class="flex items-center justify-between gap-3 rounded-2xl border border-gray-200 bg-gray-50/70 px-3.5 py-2.5">
+																<div class="min-w-0">
+																	<p class="text-[11px] font-semibold uppercase tracking-wide text-gray-500">
+																		{label}
+																	</p>
+																	<p class="truncate text-sm font-semibold text-gray-900">
+																		<span class="mr-1 font-mono text-xs text-gray-400">
+																			#{player.number}
+																		</span>
+																		{player.name}
+																	</p>
+																</div>
+																<div class="shrink-0 text-right tabular-nums">
+																	<span class="font-display text-2xl text-gray-900">
+																		{player.points}
+																	</span>
+																	<span class="ml-1 text-[10px] font-semibold uppercase text-gray-500">
+																		pts
+																	</span>
+																</div>
+															</div>
+														),
+												)}
+											</div>
+										)}
+									</div>
+								) : null}
+							</div>
+						</section>
+
+						{isFinished && hasQuarterScores && (
+							<QuarterChart
+								home={homePeriods}
+								away={awayPeriods}
+								homeName={match.home_team}
+								awayName={match.away_team}
+								homeShort={match.home_short}
+								awayShort={match.away_short}
+							/>
+						)}
+
+						{!isFinished && (
+							<section class="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm">
+								<div class="flex items-center justify-between border-b border-gray-200 bg-gray-50 px-4 py-2.5">
+									<h2 class="text-xs font-semibold uppercase tracking-wide text-gray-600">
+										Puntos por cuartos
+									</h2>
+								</div>
+								<div id="resumen-quarters" class="overflow-x-auto">
+									{hasQuarterScores ? (
+										<table class="w-full text-center text-sm">
+											<thead class="border-b border-gray-100 bg-gray-50/50 text-xs text-gray-500">
+												<tr>
+													<th class="px-4 py-2 text-left font-medium">Equipo</th>
+													{visibleQuarterLabels.map((lbl) => (
+														<th class="px-2.5 py-2 font-medium">{lbl}</th>
+													))}
+													<th class="px-4 py-2 text-right font-bold text-gray-700">Total</th>
+												</tr>
+											</thead>
+											<tbody>
+												<tr class="border-b border-gray-100">
+													<td class="px-4 py-2.5 text-left font-medium text-gray-900">
+														{match.home_team}
+													</td>
+													{visibleQuarterLabels.map((_, i) => (
+														<td class="px-2.5 py-2.5 tabular-nums text-gray-700">
+															{homePeriods[i] ?? '–'}
+														</td>
+													))}
+													<td class="px-4 py-2.5 text-right font-bold tabular-nums text-gray-900">
+														{displayHomeScore ?? '–'}
+													</td>
+												</tr>
+												<tr>
+													<td class="px-4 py-2.5 text-left font-medium text-gray-900">
+														{match.away_team}
+													</td>
+													{visibleQuarterLabels.map((_, i) => (
+														<td class="px-2.5 py-2.5 tabular-nums text-gray-700">
+															{awayPeriods[i] ?? '–'}
+														</td>
+													))}
+													<td class="px-4 py-2.5 text-right font-bold tabular-nums text-gray-900">
+														{displayAwayScore ?? '–'}
+													</td>
+												</tr>
+											</tbody>
+										</table>
+									) : (
+										<p class="p-4 text-center text-sm text-gray-500">
+											Sin parciales por cuartos registrados.
+										</p>
+									)}
+								</div>
+							</section>
+						)}
+
+						{match.observations && (
+							<div class="rounded-2xl border border-gray-200 bg-white p-4 shadow-sm">
+								<h2 class="text-xs font-semibold uppercase tracking-wide text-gray-500">
+									Observaciones
+								</h2>
+								<p class="mt-1 whitespace-pre-line text-sm text-gray-700">
+									{match.observations}
+								</p>
+							</div>
+						)}
+
+						{match.acta_photo_key && (
+							<div>
+								<button
+									type="button"
+									data-acta-open
+									class="flex w-full items-center justify-center gap-2.5 rounded-2xl bg-[#641B24] px-6 py-3 text-sm font-semibold uppercase tracking-wide text-white shadow-sm transition hover:bg-[#7a2130] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#641B24]/40 focus-visible:ring-offset-2 sm:mx-auto sm:w-fit"
+								>
+									<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+										<rect width="8" height="4" x="8" y="2" rx="1" ry="1"></rect>
+										<path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"></path>
+										<path d="M12 11h4"></path><path d="M12 16h4"></path><path d="M8 11h.01"></path><path d="M8 16h.01"></path>
+									</svg>
+									Ver acta
+								</button>
+
+								<dialog
+									id="acta-dialog"
+									aria-label="Acta del partido"
+									class="m-auto max-h-none max-w-none border-0 bg-transparent p-0"
+								>
+									<div data-acta-backdrop class="relative flex items-center justify-center">
+										<img
+											src={`/${match.acta_photo_key}`}
+											alt={`Acta del partido ${match.home_team} contra ${match.away_team}`}
+											loading="eager"
+											decoding="async"
+											class="h-auto max-h-[85dvh] w-auto max-w-[92vw] rounded-2xl bg-white object-contain shadow-2xl"
+										/>
+									</div>
+									<button
+										type="button"
+										data-acta-close
+										aria-label="Cerrar"
+										class="absolute right-3 top-3 flex h-9 w-9 items-center justify-center rounded-full bg-black/60 text-white transition hover:bg-black/80 focus:outline-none focus-visible:ring-2 focus-visible:ring-white"
+									>
+										<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+											<path d="M18 6 6 18"></path><path d="m6 6 12 12"></path>
+										</svg>
+									</button>
+								</dialog>
+							</div>
+						)}
 					</div>
 
 					<div id="tab-jugadas" data-tab-panel="jugadas" class="mt-4 hidden">
-						<section class="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm">
+						<section class="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm">
 							<div class="flex flex-wrap items-center justify-between gap-2 border-b border-gray-200 bg-gray-50 px-4 py-2.5">
 								<h2 class="text-xs font-semibold uppercase tracking-wide text-gray-600">
 									Últimas jugadas
@@ -901,7 +880,7 @@ const displayAwayScore = live ? live.away_score : match?.away_score ?? null;
 											class="flex items-center justify-between gap-3 px-4 py-3 text-sm"
 										>
 											<div class="flex min-w-0 items-center gap-2.5">
-												<span class="shrink-0 text-base">{ev.icon || '•'}</span>
+												<span class="shrink-0 inline-flex h-5 w-5 items-center justify-center text-base">{pbpIcon(ev)}</span>
 												<div class="min-w-0">
 													<p class="font-medium text-gray-900">
 														{ev.desc || ev.txt || ev.text || ''}
@@ -919,12 +898,12 @@ const displayAwayScore = live ? live.away_score : match?.away_score ?? null;
 											</div>
 											<div class="flex shrink-0 items-center gap-1.5 font-mono text-xs text-gray-500">
 												{ev.score && (
-													<span class="rounded bg-gray-900 px-1.5 py-0.5 font-semibold text-white">
+													<span class="rounded-2xl bg-gray-900 px-1.5 py-0.5 font-semibold text-white">
 														{ev.score}
 													</span>
 												)}
 												{ev.per != null && (
-													<span class="rounded bg-gray-100 px-1.5 py-0.5 font-semibold text-gray-700">
+													<span class="rounded-2xl bg-gray-100 px-1.5 py-0.5 font-semibold text-gray-700">
 														{ev.per > 4 ? `PR${ev.per - 4}` : `Q${ev.per}`}
 													</span>
 												)}
@@ -944,7 +923,7 @@ const displayAwayScore = live ? live.away_score : match?.away_score ?? null;
 			</div>
 		) : (
 			<div class="mx-auto max-w-5xl px-4 pt-4 pb-6">
-				<div class="rounded-xl border border-dashed border-gray-300 bg-white p-8 text-center text-gray-500">
+				<div class="rounded-2xl border border-dashed border-gray-300 bg-white p-8 text-center text-gray-500">
 					Partido no encontrado.
 				</div>
 			</div>
@@ -972,22 +951,31 @@ const displayAwayScore = live ? live.away_score : match?.away_score ?? null;
 		});
 	}
 
-	// 3-tab switching
+	// Tab switching
 	const tabButtons = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-match-tab]'));
 	const tabPanels = Array.from(document.querySelectorAll<HTMLElement>('[data-tab-panel]'));
+	const validTabs = new Set(tabButtons.map((btn) => btn.dataset.matchTab).filter(Boolean));
 
-	const setActiveTab = (tabName: string) => {
+	const setActiveTab = (tabName: string, updateUrl = true) => {
+		const target = validTabs.has(tabName) ? tabName : 'resumen';
 		tabButtons.forEach((btn) => {
-			const active = btn.dataset.matchTab === tabName;
+			const active = btn.dataset.matchTab === target;
 			btn.setAttribute('aria-selected', active ? 'true' : 'false');
-			btn.className = active
-				? 'match-tab-btn rounded-lg bg-white px-3 py-2 text-sm font-semibold text-[#641B24] shadow-sm transition'
-				: 'match-tab-btn rounded-lg px-3 py-2 text-sm font-semibold text-gray-600 transition hover:text-gray-900';
+			btn.toggleAttribute('data-active', active);
 		});
 		tabPanels.forEach((panel) => {
-			panel.classList.toggle('hidden', panel.dataset.tabPanel !== tabName);
+			panel.classList.toggle('hidden', panel.dataset.tabPanel !== target);
 		});
+		if (updateUrl) {
+			const url = new URL(window.location.href);
+			if (target === 'resumen') url.searchParams.delete('tab');
+			else url.searchParams.set('tab', target);
+			history.replaceState(history.state, '', url);
+		}
 	};
+
+	const initialTab = new URLSearchParams(window.location.search).get('tab') || 'resumen';
+	setActiveTab(initialTab, false);
 
 	tabButtons.forEach((btn) => {
 		btn.addEventListener('click', () => {
@@ -998,6 +986,8 @@ const displayAwayScore = live ? live.away_score : match?.away_score ?? null;
 	// Play-by-play filter
 	let activePbpFilter = 'all';
 	const pbpFilterButtons = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-pbp-filter]'));
+	const pbpIcon = (ev: { type?: string; icon?: string }) =>
+		ev.type === 'FOUL' ? '📢' : esc(ev.icon || '•');
 
 	const matchesPbpFilter = (type: string, filter: string) => {
 		if (filter === 'all') return true;
@@ -1045,7 +1035,7 @@ const displayAwayScore = live ? live.away_score : match?.away_score ?? null;
 		const clockEl = document.getElementById('live-clock');
 		const resumenQuartersEl = document.getElementById('resumen-quarters');
 		const resumenMvpEl = document.getElementById('resumen-mvp');
-		const tirosBoxEl = document.getElementById('tiros-boxscore');
+		const resumenBoxEl = document.getElementById('resumen-boxscore');
 		const jugadasListEl = document.getElementById('jugadas-list');
 
 		const esc = (s: unknown) =>
@@ -1082,8 +1072,8 @@ const displayAwayScore = live ? live.away_score : match?.away_score ?? null;
 						: ba
 							? { ...ba, teamName: awayName }
 							: null;
-			if (!mvp) return '<p class="text-center text-sm text-gray-500">Aún no hay anotadores registrados.</p>';
-			return `<div class="space-y-4"><div class="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-200 bg-amber-50/70 p-4"><div class="min-w-0"><span class="inline-flex items-center gap-1 rounded-full bg-amber-500 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-white">★ Destacado del partido</span><p class="mt-1.5 truncate text-lg font-bold text-gray-900"><span class="mr-1.5 font-mono text-sm text-gray-500">#${esc(mvp.number)}</span>${esc(mvp.name)}</p><p class="text-xs font-medium text-gray-600">${esc(mvp.teamName)}</p></div><div class="flex items-center gap-4 text-center"><div><div class="font-display text-3xl leading-none tabular-nums text-[#641B24]">${mvp.points ?? 0}</div><div class="mt-0.5 text-[10px] font-semibold uppercase text-gray-500">PTS</div></div><div class="h-8 w-px bg-amber-200"></div><div class="flex gap-3 text-xs tabular-nums text-gray-700"><div><div class="font-semibold">${mvp.fg2 ?? 0}</div><div class="text-[10px] text-gray-500">2P</div></div><div><div class="font-semibold">${mvp.fg3 ?? 0}</div><div class="text-[10px] text-gray-500">3P</div></div><div><div class="font-semibold">${mvp.ftm ?? 0}/${mvp.fta ?? 0}</div><div class="text-[10px] text-gray-500">TL</div></div><div><div class="font-semibold">${mvp.fouls ?? 0}</div><div class="text-[10px] text-gray-500">FAL</div></div></div></div></div></div>`;
+			if (!mvp) return '';
+			return `<div class="space-y-4"><div class="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-200 bg-amber-50/70 p-4"><div class="min-w-0"><span class="inline-flex items-center gap-1 rounded-full bg-amber-500 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-white">★ Destacado del partido</span><p class="mt-1.5 truncate text-lg font-bold text-gray-900"><span class="mr-1.5 font-mono text-sm text-gray-500">#${esc(mvp.number)}</span>${esc(mvp.name)}</p><p class="text-xs font-medium text-gray-600">${esc(mvp.teamName)}</p></div><div class="flex items-center gap-4 text-center"><div><div class="font-display text-3xl leading-none tabular-nums text-[#641B24]">${mvp.points ?? 0}</div><div class="mt-0.5 text-[10px] font-semibold uppercase text-gray-500">PTS</div></div><div class="h-8 w-px bg-amber-200"></div><div class="flex gap-3 text-xs tabular-nums text-gray-700"><div><div class="font-semibold">${mvp.fg2 ?? 0}</div><div class="text-[10px] text-gray-500">2P</div></div><div><div class="font-semibold">${mvp.fg3 ?? 0}</div><div class="text-[10px] text-gray-500">3P</div></div><div><div class="font-semibold">${mvp.ftm ?? 0}/${mvp.fta ?? 0}</div><div class="text-[10px] text-gray-500">TL</div></div><div><div class="font-semibold">${mvp.fouls ?? 0}</div><div class="text-[10px] text-gray-500">FAL</div></div></div></div></div></div>`;
 		};
 
 		const renderTeamTable = (title: string, list: any[], onCourtNums: number[] = []) => {
@@ -1091,7 +1081,7 @@ const displayAwayScore = live ? live.away_score : match?.away_score ?? null;
 			const onSet = new Set(onCourtNums.map(Number));
 			const totals = list.reduce((acc, p) => ({ points: acc.points + (p.points || 0), fg2: acc.fg2 + (p.fg2 || 0), fg3: acc.fg3 + (p.fg3 || 0), ftm: acc.ftm + (p.ftm || 0), fta: acc.fta + (p.fta || 0), fouls: acc.fouls + (p.fouls || 0) }), { points: 0, fg2: 0, fg3: 0, ftm: 0, fta: 0, fouls: 0 });
 			const rowsHtml = list.map((p) => `<tr class="border-b border-gray-100 last:border-0"><td class="px-3 py-2 text-left text-sm font-medium">${onSet.has(Number(p.number)) ? '<span title="En pista" class="mr-1.5 inline-block h-2 w-2 rounded-full bg-emerald-500 align-middle"></span>' : ''}<span class="mr-1 font-mono text-xs text-gray-400">#${esc(p.number)}</span>${esc(p.name)}</td><td class="px-2.5 py-2 text-right font-semibold tabular-nums">${p.points ?? 0}</td><td class="px-2.5 py-2 text-right tabular-nums text-gray-600">${p.fg2 ?? 0}</td><td class="px-2.5 py-2 text-right tabular-nums text-gray-600">${p.fg3 ?? 0}</td><td class="px-2.5 py-2 text-right tabular-nums text-gray-600">${p.ftm ?? 0}</td><td class="px-2.5 py-2 text-right tabular-nums text-gray-600">${p.fta ?? 0}</td><td class="px-2.5 py-2 text-right tabular-nums ${(p.fouls ?? 0) >= 5 ? 'font-bold text-[#641B24]' : 'text-gray-600'}">${p.fouls ?? 0}</td></tr>`).join('');
-			return `<section class="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm"><div class="flex items-center justify-between border-b border-gray-200 bg-gray-50 px-4 py-3"><h2 class="font-semibold">${esc(title)}</h2>${onSet.size > 0 ? '<span class="inline-flex items-center gap-1 text-[11px] text-emerald-700"><span class="h-2 w-2 rounded-full bg-emerald-500"></span>En pista</span>' : ''}</div><div class="overflow-x-auto"><table class="w-full text-sm"><thead><tr class="border-b border-gray-200 text-left text-xs uppercase tracking-wide text-gray-500"><th class="px-3 py-2.5 text-left font-medium">Jugador</th><th class="px-2.5 py-2.5 text-right font-medium">P</th><th class="px-2.5 py-2.5 text-right font-medium">2P</th><th class="px-2.5 py-2.5 text-right font-medium">3P</th><th class="px-2.5 py-2.5 text-right font-medium">TL</th><th class="px-2.5 py-2.5 text-right font-medium">TLI</th><th class="px-2.5 py-2.5 text-right font-medium">Fal</th></tr></thead><tbody>${rowsHtml}</tbody><tfoot><tr class="border-t-2 border-gray-200 bg-gray-50 font-semibold"><td class="px-3 py-2">Totales</td><td class="px-2.5 py-2 text-right tabular-nums">${totals.points}</td><td class="px-2.5 py-2 text-right tabular-nums">${totals.fg2}</td><td class="px-2.5 py-2 text-right tabular-nums">${totals.fg3}</td><td class="px-2.5 py-2 text-right tabular-nums">${totals.ftm}</td><td class="px-2.5 py-2 text-right tabular-nums">${totals.fta}</td><td class="px-2.5 py-2 text-right tabular-nums">${totals.fouls}</td></tr></tfoot></table></div></section>`;
+			return `<section class="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm"><div class="flex items-center justify-between border-b border-gray-200 bg-gray-50 px-4 py-3"><h2 class="font-semibold">${esc(title)}</h2>${onSet.size > 0 ? '<span class="inline-flex items-center gap-1 text-[11px] text-emerald-700"><span class="h-2 w-2 rounded-full bg-emerald-500"></span>En pista</span>' : ''}</div><div class="overflow-x-auto"><table class="w-full text-sm"><thead><tr class="border-b border-gray-200 text-left text-xs uppercase tracking-wide text-gray-500"><th class="px-3 py-2.5 text-left font-medium">Jugador</th><th class="px-2.5 py-2.5 text-right font-medium">P</th><th class="px-2.5 py-2.5 text-right font-medium">2P</th><th class="px-2.5 py-2.5 text-right font-medium">3P</th><th class="px-2.5 py-2.5 text-right font-medium">TL</th><th class="px-2.5 py-2.5 text-right font-medium">TLI</th><th class="px-2.5 py-2.5 text-right font-medium">Fal</th></tr></thead><tbody>${rowsHtml}</tbody><tfoot><tr class="border-t-2 border-gray-200 bg-gray-50 font-semibold"><td class="px-3 py-2">Totales</td><td class="px-2.5 py-2 text-right tabular-nums">${totals.points}</td><td class="px-2.5 py-2 text-right tabular-nums">${totals.fg2}</td><td class="px-2.5 py-2 text-right tabular-nums">${totals.fg3}</td><td class="px-2.5 py-2 text-right tabular-nums">${totals.ftm}</td><td class="px-2.5 py-2 text-right tabular-nums">${totals.fta}</td><td class="px-2.5 py-2 text-right tabular-nums">${totals.fouls}</td></tr></tfoot></table></div></section>`;
 		};
 
 
@@ -1117,7 +1107,7 @@ const displayAwayScore = live ? live.away_score : match?.away_score ?? null;
 				emptyBanner?.classList.add('hidden');
 
 				if (heroWrap) {
-					heroWrap.innerHTML = `<span class="inline-flex shrink-0 items-center rounded-lg bg-gray-900 px-3 py-1.5 font-display text-2xl tracking-wider tabular-nums text-white ring-2 ring-red-500/70 sm:rounded-xl sm:px-6 sm:py-2.5 sm:text-4xl">${data.home_score ?? 0} – ${data.away_score ?? 0}</span>`;
+					heroWrap.innerHTML = `<span class="inline-flex shrink-0 items-center rounded-xl bg-gray-900 px-3 py-1.5 font-display text-2xl tracking-wider tabular-nums text-white ring-2 ring-red-500/70 sm:rounded-xl sm:px-6 sm:py-2.5 sm:text-4xl">${data.home_score ?? 0} – ${data.away_score ?? 0}</span>`;
 				}
 				if (periodEl) periodEl.textContent = data.period > 4 ? `PR${data.period - 4}` : `Q${data.period || 1}`;
 				if (clockEl) clockEl.textContent = fmtClock(Number(data.clock_ms ?? 0));
@@ -1138,10 +1128,10 @@ const displayAwayScore = live ? live.away_score : match?.away_score ?? null;
 							{ name: homeShort, fouls: meta.teamFouls?.home ?? 0, to: meta.timeouts?.home ?? 0, toMax: meta.timeouts?.max ?? 2 },
 							{ name: awayShort, fouls: meta.teamFouls?.away ?? 0, to: meta.timeouts?.away ?? 0, toMax: meta.timeouts?.max ?? 2 },
 						];
-						liveMetaBar.innerHTML = sides.map((s) => `<div class="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-gray-200 bg-white px-3 py-2 shadow-xs"><span class="font-semibold text-gray-800">${esc(s.name)}</span><div class="flex items-center gap-2"><span class="text-gray-600">Faltas: <strong class="tabular-nums text-gray-900">${s.fouls}/5</strong></span>${s.fouls >= 5 ? '<span class="rounded bg-red-600 px-1.5 py-0.5 text-[10px] font-bold text-white">BONUS</span>' : ''}<span class="text-gray-400">·</span><span class="text-gray-600">TM: <strong class="tabular-nums text-gray-900">${s.to}/${s.toMax}</strong></span></div></div>`).join('');
+						liveMetaBar.innerHTML = sides.map((s) => `<div class="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-gray-200 bg-white px-3 py-2 shadow-xs"><span class="font-semibold text-gray-800">${esc(s.name)}</span><div class="flex items-center gap-2"><span class="text-gray-600">Faltas: <strong class="tabular-nums text-gray-900">${s.fouls}/5</strong></span>${s.fouls >= 5 ? '<span class="rounded-2xl bg-red-600 px-1.5 py-0.5 text-[10px] font-bold text-white">BONUS</span>' : ''}<span class="text-gray-400">·</span><span class="text-gray-600">TM: <strong class="tabular-nums text-gray-900">${s.to}/${s.toMax}</strong></span></div></div>`).join('');
 					}
 					if (resumenMvpEl) resumenMvpEl.innerHTML = renderMvp(hList, aList);
-					if (tirosBoxEl) tirosBoxEl.innerHTML = renderTeamTable(homeName, hList, meta?.onCourt?.home || []) + renderTeamTable(awayName, aList, meta?.onCourt?.away || []);
+					if (resumenBoxEl) resumenBoxEl.innerHTML = renderTeamTable(homeName, hList, meta?.onCourt?.home || []) + renderTeamTable(awayName, aList, meta?.onCourt?.away || []);
 				}
 
 				if (jugadasListEl && Array.isArray(data.pbp)) {
@@ -1149,7 +1139,7 @@ const displayAwayScore = live ? live.away_score : match?.away_score ?? null;
 					if (plays.length === 0) {
 						jugadasListEl.innerHTML = '<p class="p-8 text-center text-sm text-gray-500">Aún no hay jugadas registradas para este partido.</p>';
 					} else {
-						jugadasListEl.innerHTML = plays.map((ev: any) => `<div data-pbp-type="${esc(ev.type || 'OTHER')}" class="flex items-center justify-between gap-3 px-4 py-3 text-sm ${matchesPbpFilter(ev.type || 'OTHER', activePbpFilter) ? '' : 'hidden'}"><div class="flex min-w-0 items-center gap-2.5"><span class="shrink-0 text-base">${esc(ev.icon || '•')}</span><div class="min-w-0"><p class="font-medium text-gray-900">${esc(ev.desc || ev.txt || ev.text || '')}</p>${ev.team ? `<p class="mt-0.5 flex items-center gap-1.5 text-xs text-gray-500"><span class="inline-block h-2 w-2 rounded-full" style="background:${esc(ev.color || '#641B24')}"></span>${esc(ev.team)}</p>` : ''}</div></div><div class="flex shrink-0 items-center gap-1.5 font-mono text-xs text-gray-500">${ev.score ? `<span class="rounded bg-gray-900 px-1.5 py-0.5 font-semibold text-white">${esc(ev.score)}</span>` : ''}${ev.per != null ? `<span class="rounded bg-gray-100 px-1.5 py-0.5 font-semibold text-gray-700">${ev.per > 4 ? `PR${ev.per - 4}` : `Q${ev.per}`}</span>` : ''}<span>${esc(ev.clk || ev.time || '')}</span></div></div>`).join('');
+						jugadasListEl.innerHTML = plays.map((ev: any) => `<div data-pbp-type="${esc(ev.type || 'OTHER')}" class="flex items-center justify-between gap-3 px-4 py-3 text-sm ${matchesPbpFilter(ev.type || 'OTHER', activePbpFilter) ? '' : 'hidden'}"><div class="flex min-w-0 items-center gap-2.5"><span class="shrink-0 inline-flex h-5 w-5 items-center justify-center text-base">${pbpIcon(ev)}</span><div class="min-w-0"><p class="font-medium text-gray-900">${esc(ev.desc || ev.txt || ev.text || '')}</p>${ev.team ? `<p class="mt-0.5 flex items-center gap-1.5 text-xs text-gray-500"><span class="inline-block h-2 w-2 rounded-full" style="background:${esc(ev.color || '#641B24')}"></span>${esc(ev.team)}</p>` : ''}</div></div><div class="flex shrink-0 items-center gap-1.5 font-mono text-xs text-gray-500">${ev.score ? `<span class="rounded-2xl bg-gray-900 px-1.5 py-0.5 font-semibold text-white">${esc(ev.score)}</span>` : ''}${ev.per != null ? `<span class="rounded-2xl bg-gray-100 px-1.5 py-0.5 font-semibold text-gray-700">${ev.per > 4 ? `PR${ev.per - 4}` : `Q${ev.per}`}</span>` : ''}<span>${esc(ev.clk || ev.time || '')}</span></div></div>`).join('');
 					}
 				}
 			} catch {
@@ -1165,5 +1155,17 @@ const displayAwayScore = live ? live.away_score : match?.away_score ?? null;
 <style is:global>
 	#acta-dialog::backdrop {
 		background-color: rgb(0 0 0 / 0.7);
+	}
+
+	.match-tab-btn[data-active] {
+		background-image: linear-gradient(
+			to bottom right,
+			#641b24 0%,
+			#3d2340 50%,
+			#142e5d 100%
+		);
+		border-color: transparent;
+		color: #fff;
+		box-shadow: 0 1px 2px rgb(0 0 0 / 0.08);
 	}
 </style>

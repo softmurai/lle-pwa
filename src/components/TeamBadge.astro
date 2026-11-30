@@ -40,7 +40,7 @@ const text =
 			/>
 		) : (
 			<span
-				class={`inline-grid shrink-0 place-items-center rounded-xl bg-white ${tile} p-1.5`}
+				class={`inline-grid shrink-0 place-items-center rounded-2xl bg-white ${tile} p-1.5`}
 			>
 				<img
 					src={logoUrl}
@@ -53,7 +53,7 @@ const text =
 		)
 	) : (
 		<span
-			class={`grid shrink-0 place-items-center rounded-xl font-bold text-white ${text} ${tile} ${colorFor(name)}`}
+			class={`grid shrink-0 place-items-center rounded-2xl font-bold text-white ${text} ${tile} ${colorFor(name)}`}
 		>
 			{shortName.toUpperCase()}
 		</span>
