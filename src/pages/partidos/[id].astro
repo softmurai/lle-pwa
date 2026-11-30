@@ -986,8 +986,6 @@ const displayAwayScore = live ? live.away_score : match?.away_score ?? null;
 	// Play-by-play filter
 	let activePbpFilter = 'all';
 	const pbpFilterButtons = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-pbp-filter]'));
-	const pbpIcon = (ev: { type?: string; icon?: string }) =>
-		ev.type === 'FOUL' ? '📢' : esc(ev.icon || '•');
 
 	const matchesPbpFilter = (type: string, filter: string) => {
 		if (filter === 'all') return true;
@@ -1139,7 +1137,7 @@ const displayAwayScore = live ? live.away_score : match?.away_score ?? null;
 					if (plays.length === 0) {
 						jugadasListEl.innerHTML = '<p class="p-8 text-center text-sm text-gray-500">Aún no hay jugadas registradas para este partido.</p>';
 					} else {
-						jugadasListEl.innerHTML = plays.map((ev: any) => `<div data-pbp-type="${esc(ev.type || 'OTHER')}" class="flex items-center justify-between gap-3 px-4 py-3 text-sm ${matchesPbpFilter(ev.type || 'OTHER', activePbpFilter) ? '' : 'hidden'}"><div class="flex min-w-0 items-center gap-2.5"><span class="shrink-0 inline-flex h-5 w-5 items-center justify-center text-base">${pbpIcon(ev)}</span><div class="min-w-0"><p class="font-medium text-gray-900">${esc(ev.desc || ev.txt || ev.text || '')}</p>${ev.team ? `<p class="mt-0.5 flex items-center gap-1.5 text-xs text-gray-500"><span class="inline-block h-2 w-2 rounded-full" style="background:${esc(ev.color || '#641B24')}"></span>${esc(ev.team)}</p>` : ''}</div></div><div class="flex shrink-0 items-center gap-1.5 font-mono text-xs text-gray-500">${ev.score ? `<span class="rounded-2xl bg-gray-900 px-1.5 py-0.5 font-semibold text-white">${esc(ev.score)}</span>` : ''}${ev.per != null ? `<span class="rounded-2xl bg-gray-100 px-1.5 py-0.5 font-semibold text-gray-700">${ev.per > 4 ? `PR${ev.per - 4}` : `Q${ev.per}`}</span>` : ''}<span>${esc(ev.clk || ev.time || '')}</span></div></div>`).join('');
+						jugadasListEl.innerHTML = plays.map((ev: any) => `<div data-pbp-type="${esc(ev.type || 'OTHER')}" class="flex items-center justify-between gap-3 px-4 py-3 text-sm ${matchesPbpFilter(ev.type || 'OTHER', activePbpFilter) ? '' : 'hidden'}"><div class="flex min-w-0 items-center gap-2.5"><span class="shrink-0 inline-flex h-5 w-5 items-center justify-center text-base">${ev.type === 'FOUL' ? '📢' : esc(ev.icon || '•')}</span><div class="min-w-0"><p class="font-medium text-gray-900">${esc(ev.desc || ev.txt || ev.text || '')}</p>${ev.team ? `<p class="mt-0.5 flex items-center gap-1.5 text-xs text-gray-500"><span class="inline-block h-2 w-2 rounded-full" style="background:${esc(ev.color || '#641B24')}"></span>${esc(ev.team)}</p>` : ''}</div></div><div class="flex shrink-0 items-center gap-1.5 font-mono text-xs text-gray-500">${ev.score ? `<span class="rounded-2xl bg-gray-900 px-1.5 py-0.5 font-semibold text-white">${esc(ev.score)}</span>` : ''}${ev.per != null ? `<span class="rounded-2xl bg-gray-100 px-1.5 py-0.5 font-semibold text-gray-700">${ev.per > 4 ? `PR${ev.per - 4}` : `Q${ev.per}`}</span>` : ''}<span>${esc(ev.clk || ev.time || '')}</span></div></div>`).join('');
 					}
 				}
 			} catch {
