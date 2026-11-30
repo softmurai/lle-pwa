@@ -404,13 +404,13 @@ const displayAwayScore = live ? live.away_score : match?.away_score ?? null;
 								name: match.home_short,
 								fouls: liveMeta?.teamFouls?.home ?? 0,
 								to: liveMeta?.timeouts?.home ?? 0,
-								toMax: liveMeta?.timeouts?.max ?? 2,
+								toMax: (match.live_period ?? 1) <= 2 ? 1 : (match.live_period ?? 1) <= 4 ? 2 : 1,
 							},
 							{
 								name: match.away_short,
 								fouls: liveMeta?.teamFouls?.away ?? 0,
 								to: liveMeta?.timeouts?.away ?? 0,
-								toMax: liveMeta?.timeouts?.max ?? 2,
+								toMax: (match.live_period ?? 1) <= 2 ? 1 : (match.live_period ?? 1) <= 4 ? 2 : 1,
 							},
 						].map((side) => (
 							<div class="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-gray-200 bg-white px-3 py-2 shadow-xs">
@@ -1134,9 +1134,11 @@ const displayAwayScore = live ? live.away_score : match?.away_score ?? null;
 					const meta = data.players.meta || null;
 					if (liveMetaBar && meta) {
 						liveMetaBar.classList.remove('hidden');
+						const liveP = Number(data.period ?? 1);
+						const calcToMax = liveP <= 2 ? 1 : liveP <= 4 ? 2 : 1;
 						const sides = [
-							{ name: homeShort, fouls: meta.teamFouls?.home ?? 0, to: meta.timeouts?.home ?? 0, toMax: meta.timeouts?.max ?? 2 },
-							{ name: awayShort, fouls: meta.teamFouls?.away ?? 0, to: meta.timeouts?.away ?? 0, toMax: meta.timeouts?.max ?? 2 },
+							{ name: homeShort, fouls: meta.teamFouls?.home ?? 0, to: meta.timeouts?.home ?? 0, toMax: calcToMax },
+							{ name: awayShort, fouls: meta.teamFouls?.away ?? 0, to: meta.timeouts?.away ?? 0, toMax: calcToMax },
 						];
 						liveMetaBar.innerHTML = sides.map((s) => `<div class="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-gray-200 bg-white px-3 py-2 shadow-xs"><span class="font-semibold text-gray-800">${esc(s.name)}</span><div class="flex items-center gap-2"><span class="text-gray-600">Faltas: <strong class="tabular-nums text-gray-900">${s.fouls}/5</strong></span>${s.fouls >= 5 ? '<span class="rounded bg-red-600 px-1.5 py-0.5 text-[10px] font-bold text-white">BONUS</span>' : ''}<span class="text-gray-400">·</span><span class="text-gray-600">TM: <strong class="tabular-nums text-gray-900">${s.to}/${s.toMax}</strong></span></div></div>`).join('');
 					}

@@ -541,11 +541,14 @@ Pending: the **list ⇄ calendar-view switch** (deferred out of #3). Preferred
 shape is a week strip plus that day's matches, not a month grid; no placeholder
 is left in the bar.
 
-### 28. Acta Digital live sync - hardening & integration `planned` — high priority
+### 28. Acta Digital live sync - hardening & integration `in progress` — high priority
 
-- **IMPORTANT TODO / security:** `ACTA_SYNC_SECRET` currently falls back to the legacy default `lle-acta-sync-2026` for compatibility with the external Acta producer app. That value is publicly exposed; rotate to a new random Worker secret (`wrangler secret put ACTA_SYNC_SECRET`) and share the new value privately with the producer app. After rotation, remove the fallback and fail closed when the secret is missing.
-- **Current integration:** `POST /api/acta-sync` (`live|final|reset`) + `GET /api/live/[id]`; DB `live_matches` + `matches.pbp_json`; match/home live UI polling. Producer currently external: https://ligalocalacta.onrender.com/.
-- **TODO - absorb/integrate Acta app:** Absorb/integrate the separate Acta app into this same codebase so live acta capture, sync, and league data live in one place. Goal: better integration and a single source of truth, avoiding cross-app secret/payload contract drift. Scope/design TBD.
+- **Integrated Acta Digital app (`done` — 2026-11-29):** Absorbed the Acta Digital app into this codebase under `/acta/` (`public/acta/index.html`, `public/acta/public.html`, `public/acta/manifest.json`) backed by D1 tables (`migrations/0024_acta_digital.sql`: `acta_league`, `acta_games`, `acta_audit_log`) and `/api/acta/*` endpoints (`config`, `session`, `login`, `league`, `games`, `games/[id]`, `public/[token]`).
+  - **Single source of truth:** `GET /api/acta/league` hydrates teams, rosters, venues, and scheduled matches directly from `lle-pwa` D1 with their exact `pwaMatchId`.
+  - **Direct in-process sync:** `PUT /api/acta/games/[id]` derives the live/final payload and writes directly to `live_matches` / `matches` / `match_stats` + `recomputeStandings()` via shared `src/lib/acta-sync.ts` (no external HTTP hop).
+  - **Unified auth:** Supports SSO from an active `/admin` session (`GET /api/acta/session`) as well as direct login on `/acta/` with `ADMIN_USERS` or table accounts.
+  - **Admin shortcuts:** Linked from `/admin/dashboard` ("Acta digital en directo") and per-match on `/admin/actas/[week]` (`/acta/?match=<id>`), keeping the manual `ActaForm` intact alongside it.
+- **Remaining TODO / security:** `POST /api/acta-sync` is kept for backward compatibility with external producers; rotate `ACTA_SYNC_SECRET` (`wrangler secret put ACTA_SYNC_SECRET`) and remove the legacy default fallback `lle-acta-sync-2026` once the external Render instance is retired.
 
 ---
 
