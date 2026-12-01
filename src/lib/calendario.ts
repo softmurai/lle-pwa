@@ -59,10 +59,11 @@ function testToday(): string | null {
 function init(): void {
 	const bar = document.querySelector<HTMLElement>('[data-cal-bar]');
 	const toggle = document.querySelector<HTMLButtonElement>('[data-jornada-toggle]');
-	const label = document.querySelector<HTMLElement>('[data-jornada-label]');
+	const title = document.querySelector<HTMLElement>('[data-jornada-title]');
+	const date = document.querySelector<HTMLElement>('[data-jornada-date]');
 	const menu = document.querySelector<HTMLElement>('[data-jornada-menu]');
 	const sectionEls = Array.from(document.querySelectorAll<HTMLElement>('[data-section]'));
-	if (!bar || !toggle || !label || !menu || sectionEls.length === 0) return;
+	if (!bar || !toggle || !title || !date || !menu || sectionEls.length === 0) return;
 
 	const options = Array.from(menu.querySelectorAll<HTMLElement>('[data-jornada-value]'));
 	const nav = document.querySelector<HTMLElement>('body > header');
@@ -106,10 +107,10 @@ function init(): void {
 		activeId = id;
 		const option = options.find((item) => item.dataset.jornadaValue === id);
 		if (option) {
-			const text = option.dataset.jornadaLabel ?? '';
-			label.textContent = text;
+			title.textContent = option.dataset.jornadaTitle ?? '';
+			date.textContent = option.dataset.jornadaDate ?? '';
 			// Keeps the tooltip useful when the trigger truncates on narrow screens.
-			label.title = text;
+			toggle.title = option.dataset.jornadaLabel ?? '';
 		}
 		for (const item of options) {
 			item.setAttribute('aria-selected', item === option ? 'true' : 'false');

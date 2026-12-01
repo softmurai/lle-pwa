@@ -59,12 +59,12 @@ for (const [date, postponed] of byPostponedDate) {
 		key: `aplazada-${date}`,
 		id: `aplazada-${date}`,
 		short: 'JA',
-		title: 'Jornada aplazada',
+		title: 'Aplazados',
 		date,
 		lastDate: date,
 		// "Jornada aplazada" is too long next to "CALENDARIO" at 390px;
-		// "Aplazada" still says what the section is.
-		label: `Aplazada · ${formatDate(date)}`,
+		// "Aplazados" still says what the section is.
+		label: `Aplazados · ${formatDate(date)}`,
 		matches: postponed,
 	});
 }
@@ -114,16 +114,30 @@ const initial = nextIndex >= 0 ? sections[nextIndex] : undefined;
 				</div>
 
 				<div class="mx-auto max-w-5xl px-4 pb-6">
-					<div class="mt-8 space-y-12">
-						{sections.map((section) => (
-							<section
-								id={section.id}
-								data-section
-								data-last-date={section.lastDate}
-								class="cal-section"
-							>
-								<MatchGrid matches={section.matches} />
-							</section>
+					<div class="mt-8">
+						{sections.map((section, index) => (
+							<Fragment>
+								{index > 0 && (
+									<div class="mt-10 mb-3 flex justify-end" aria-hidden="true">
+										<span class="flex items-baseline gap-1.5">
+											<span class="font-display text-2xl leading-none tracking-widest text-[#641B24]">
+												{section.short === 'JA' ? 'Aplazados' : section.short}
+											</span>
+											<span class="text-sm font-normal text-gray-500">
+												{formatDate(section.date)}
+											</span>
+										</span>
+									</div>
+								)}
+								<section
+									id={section.id}
+									data-section
+									data-last-date={section.lastDate}
+									class="cal-section"
+								>
+									<MatchGrid matches={section.matches} />
+								</section>
+							</Fragment>
 						))}
 					</div>
 				</div>
