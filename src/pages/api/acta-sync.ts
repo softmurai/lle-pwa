@@ -91,6 +91,16 @@ function readRequestSecret(request: Request): string {
 	return auth.replace(/^Bearer\s+/i, '').trim();
 }
 
+/** League-local calendar date (YYYY-MM-DD); used to gate same-day resets. */
+function leagueToday(): string {
+	return new Intl.DateTimeFormat('en-CA', {
+		timeZone: 'Europe/Madrid',
+		year: 'numeric',
+		month: '2-digit',
+		day: '2-digit',
+	}).format(new Date());
+}
+
 async function resolveMatchId(body: ActaSyncPayload): Promise<
 	{ matchId: number; resolvedBy: 'matchId' | 'week+teams' } | { error: string; status: number }
 > {
@@ -214,6 +224,35 @@ export const POST: APIRoute = async ({ request }) => {
 	const hq = body.quarters?.home ?? {};
 	const aq = body.quarters?.away ?? {};
 
+	// Every result-changing call leaves an audit row: which match, from which
+	// acta game, the prior/next state and who called it.
+	type ResultEventMode = 'final' | 'reset' | 'reset_blocked';
+	const source = `${request.headers.get('cf-connecting-ip') ?? 'unknown'} · ${(request.headers.get('user-agent') ?? 'unknown').slice(0, 160)}`;
+	const resultEvent = (
+		mode: ResultEventMode,
+		after: { status: string; homeScore: number | null; awayScore: number | null },
+	) =>
+		env.lle_pwa
+			.prepare(
+				`INSERT INTO match_result_events
+					(match_id, mode, status_before, status_after,
+					 home_score_before, away_score_before, home_score_after, away_score_after,
+					 acta_game_id, source)
+				 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+			)
+			.bind(
+				matchId,
+				mode,
+				match.status,
+				after.status,
+				match.home_score,
+				match.away_score,
+				after.homeScore,
+				after.awayScore,
+				body.actaGameId ?? null,
+				source,
+			);
+
 	if (body.mode === 'live') {
 		if (match.status !== 'scheduled') {
 			return json({ error: 'Solo se puede sincronizar live en partidos programados' }, 409);
@@ -271,7 +310,9 @@ export const POST: APIRoute = async ({ request }) => {
 			)
 			.run();
 
-		console.log(`[acta-sync] live matchId=${matchId} resolvedBy=${resolved.resolvedBy}`);
+		console.log(
+			`[acta-sync] live matchId=${matchId} resolvedBy=${resolved.resolvedBy} actaGameId=${body.actaGameId ?? '-'}`,
+		);
 		return json({ ok: true, mode: 'live', matchId, resolvedBy: resolved.resolvedBy, homeScore, awayScore });
 	}
 
@@ -352,13 +393,17 @@ export const POST: APIRoute = async ({ request }) => {
 		await insertStat(match.home_id, body.players?.home ?? [], homeExisting);
 		await insertStat(match.away_id, body.players?.away ?? [], awayExisting);
 
+		statements.push(resultEvent('final', { status: 'finished', homeScore, awayScore }));
+
 		await env.lle_pwa.batch(statements);
 		await recomputeStandings();
 
 		if (createdPlayers.length > 0) {
 			console.warn(`[acta-sync] final matchId=${matchId} createdPlayers=${createdPlayers.length}`, createdPlayers);
 		} else {
-			console.log(`[acta-sync] final matchId=${matchId} resolvedBy=${resolved.resolvedBy}`);
+			console.log(
+				`[acta-sync] final matchId=${matchId} resolvedBy=${resolved.resolvedBy} actaGameId=${body.actaGameId ?? '-'} score=${homeScore}-${awayScore}`,
+			);
 		}
 
 		return json({
@@ -373,6 +418,32 @@ export const POST: APIRoute = async ({ request }) => {
 	}
 
 	// reset
+	// A closed match can only be reset on its own matchday. A stale acta game
+	// (or a repeated reset) must never wipe a result signed on another date.
+	const today = leagueToday();
+	const carriesResult = match.status === 'finished' || match.status === 'forfeit';
+	if (carriesResult && match.date !== today) {
+		try {
+			await resultEvent('reset_blocked', {
+				status: match.status,
+				homeScore: match.home_score,
+				awayScore: match.away_score,
+			}).run();
+		} catch (err) {
+			// Best effort: the guard must block even if the audit table is missing.
+			console.warn('[acta-sync] could not write reset_blocked audit row', err);
+		}
+		console.warn(
+			`[acta-sync] reset blocked matchId=${matchId} matchDate=${match.date} today=${today} status=${match.status} actaGameId=${body.actaGameId ?? '-'}`,
+		);
+		return json(
+			{
+				error: `Reset bloqueado: el partido es del ${match.date} y hoy es ${today}. Corregí el resultado desde el admin.`,
+			},
+			409,
+		);
+	}
+
 	const statements = [
 		...clearLiveAndResultStatements(matchId),
 		env.lle_pwa
@@ -384,10 +455,13 @@ export const POST: APIRoute = async ({ request }) => {
 				 WHERE id = ?`,
 			)
 			.bind(matchId),
+		resultEvent('reset', { status: 'scheduled', homeScore: null, awayScore: null }),
 	];
 	await env.lle_pwa.batch(statements);
 	await recomputeStandings();
 
-	console.log(`[acta-sync] reset matchId=${matchId} resolvedBy=${resolved.resolvedBy}`);
+	console.log(
+		`[acta-sync] reset matchId=${matchId} resolvedBy=${resolved.resolvedBy} actaGameId=${body.actaGameId ?? '-'}`,
+	);
 	return json({ ok: true, mode: 'reset', matchId, resolvedBy: resolved.resolvedBy });
 };
