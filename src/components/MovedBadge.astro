@@ -6,9 +6,11 @@ interface Props {
 	date: string;
 	size?: 'sm' | 'md';
 	class?: string;
+	/** Collapse to `date → date` below 820px viewport width. */
+	responsive?: boolean;
 }
 
-const { originalDate, date, size = 'md', class: className = '' } = Astro.props;
+const { originalDate, date, size = 'md', class: className = '', responsive = false } = Astro.props;
 const label = movedLabel(originalDate, date);
 const sizeClasses =
 	size === 'sm' ? 'gap-1 px-1.5 py-0.5 text-[10px]' : 'gap-1.5 px-3 py-1.5 text-sm';
@@ -17,12 +19,16 @@ const sizeClasses =
 {
 	label && originalDate && (
 		<span
-			class={`inline-flex items-center rounded-2xl bg-amber-100 font-medium text-amber-800 ${sizeClasses} ${className}`}
+			class={`inline-flex max-w-full flex-wrap items-center rounded-2xl bg-amber-100 font-medium text-amber-800 ${sizeClasses} ${className}`}
 		>
-			<span class="font-semibold">{label}</span>
+			<span class="sr-only">{label} </span>
+			<span
+				class:list={['font-semibold', responsive && 'max-[819px]:hidden']}
+				aria-hidden="true">{label}</span
+			>
 			<span>{formatDate(originalDate)}</span>
 			<span aria-hidden="true">→</span>
-			<span>{formatDate(date)}</span>
+			<span class="font-semibold">{formatDate(date)}</span>
 		</span>
 	)
 }

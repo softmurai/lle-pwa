@@ -30,29 +30,37 @@ const timeLabel = (m: MatchRow) =>
 					class="absolute inset-0 rounded-xl"
 					aria-label={`${m.home_team} vs ${m.away_team}`}
 				/>
-				<div
-					class:list={[
-						'mb-2 flex flex-wrap items-center gap-2 text-xs text-gray-500',
-						m.venue_name && 'min-h-4',
-					]}
-				>
-					{timeLabel(m) && <span set:html={timeLabel(m)} />}
-					{m.status === 'scheduled' && m.live_home_score != null && (
-						<span class="inline-flex items-center gap-1.5 rounded-full bg-red-600 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-white">
-							<span class="h-1.5 w-1.5 animate-pulse rounded-full bg-white" />
-							En directo · {m.live_period && m.live_period > 4 ? `PR${m.live_period - 4}` : `Q${m.live_period ?? 1}`}
-						</span>
-					)}
+				<div class="mb-2 flex items-center justify-between gap-2 text-xs text-gray-500">
+					<div
+						class:list={[
+							'flex min-w-0 flex-wrap items-center gap-2',
+							m.venue_name && 'min-h-4',
+						]}
+					>
+						{timeLabel(m) && <span set:html={timeLabel(m)} />}
+						{m.status === 'scheduled' && m.live_home_score != null && (
+							<span class="inline-flex items-center gap-1.5 rounded-full bg-red-600 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-white">
+								<span class="h-1.5 w-1.5 animate-pulse rounded-full bg-white" />
+								En directo · {m.live_period && m.live_period > 4 ? `PR${m.live_period - 4}` : `Q${m.live_period ?? 1}`}
+							</span>
+						)}
+					</div>
 					{movedLabel(m.original_date, m.date) && (
-						<MovedBadge originalDate={m.original_date} date={m.date} size="sm" />
+						<MovedBadge
+							originalDate={m.original_date}
+							date={m.date}
+							size="sm"
+							responsive
+						/>
 					)}
+					<VenueLink
+						name={m.venue_name}
+						short={m.venue_short}
+						mapsUrl={m.venue_maps}
+						fullFrom="lg"
+						class="relative z-10 max-w-[45%] shrink-0 text-right text-xs leading-4 text-gray-500 hover:text-[#79131f] hover:underline"
+					/>
 				</div>
-				<VenueLink
-					name={m.venue_name}
-					short={m.venue_short}
-					mapsUrl={m.venue_maps}
-					class="absolute right-4 top-4 z-10 text-xs leading-4 text-gray-500 hover:text-[#79131f] hover:underline"
-				/>
 				<div class="flex items-center justify-between gap-3">
 					<div class="flex min-w-0 flex-1 items-center gap-1.5">
 						<span
