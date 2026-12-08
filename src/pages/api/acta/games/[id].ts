@@ -102,7 +102,10 @@ export const PUT: APIRoute = async ({ params, request, cookies }) => {
 			},
 			summary,
 		);
-		const syncRes = await applyActaSync(payload);
+		const syncRes = await applyActaSync({
+			...payload,
+			source: `acta:${auth.user.username}`,
+		});
 		if (syncRes.ok) {
 			pwaSynced = true;
 			pwaMatchId = syncRes.matchId;
@@ -212,6 +215,7 @@ export const DELETE: APIRoute = async ({ params, request, cookies, url }) => {
 			awayTeam: meta.awayTeam,
 			homeScore: 0,
 			awayScore: 0,
+			source: `acta:${auth.user.username}`,
 		});
 	}
 

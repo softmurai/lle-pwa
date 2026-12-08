@@ -1,6 +1,16 @@
 import { clearResultStatements, getAdminMatch, getTeamPlayers, recomputeStandings } from './db';
 import { getDb } from './runtime';
 
+/** League-local calendar date (YYYY-MM-DD); used to gate same-day resets. */
+function leagueToday(): string {
+	return new Intl.DateTimeFormat('en-CA', {
+		timeZone: 'Europe/Madrid',
+		year: 'numeric',
+		month: '2-digit',
+		day: '2-digit',
+	}).format(new Date());
+}
+
 export interface ActaPlayerPayload {
 	number: string | number;
 	name: string;
@@ -46,6 +56,8 @@ export interface ActaSyncPayload {
 	};
 	pbp?: unknown[];
 	observations?: string | null;
+	/** Who triggered the change, for the result audit trail. */
+	source?: string;
 }
 
 export type ActaSyncResult =
@@ -237,6 +249,34 @@ export async function applyActaSync(body: ActaSyncPayload): Promise<ActaSyncResu
 	const hq = body.quarters?.home ?? {};
 	const aq = body.quarters?.away ?? {};
 
+	// Every result-changing call leaves an audit row: which match, from which
+	// acta game, the prior/next state and who called it.
+	type ResultEventMode = 'final' | 'reset' | 'reset_blocked';
+	const resultEvent = (
+		mode: ResultEventMode,
+		after: { status: string; homeScore: number | null; awayScore: number | null },
+	) =>
+		db
+			.prepare(
+				`INSERT INTO match_result_events
+					(match_id, mode, status_before, status_after,
+					 home_score_before, away_score_before, home_score_after, away_score_after,
+					 acta_game_id, source)
+				 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+			)
+			.bind(
+				matchId,
+				mode,
+				match.status,
+				after.status,
+				match.home_score,
+				match.away_score,
+				after.homeScore,
+				after.awayScore,
+				body.actaGameId ?? null,
+				body.source ?? 'acta-sync',
+			);
+
 	if (body.mode === 'final') {
 		const [homeExisting, awayExisting] = await Promise.all([
 			getTeamPlayers(match.home_id),
@@ -313,6 +353,8 @@ export async function applyActaSync(body: ActaSyncPayload): Promise<ActaSyncResu
 		await insertStat(match.home_id, body.players?.home ?? [], homeExisting);
 		await insertStat(match.away_id, body.players?.away ?? [], awayExisting);
 
+		statements.push(resultEvent('final', { status: 'finished', homeScore, awayScore }));
+
 		await db.batch(statements);
 		await recomputeStandings();
 
@@ -328,6 +370,31 @@ export async function applyActaSync(body: ActaSyncPayload): Promise<ActaSyncResu
 	}
 
 	// reset
+	// A closed match can only be reset on its own matchday. A stale acta game
+	// (or a repeated reset) must never wipe a result signed on another date.
+	const today = leagueToday();
+	const carriesResult = match.status === 'finished' || match.status === 'forfeit';
+	if (carriesResult && match.date !== today) {
+		try {
+			await resultEvent('reset_blocked', {
+				status: match.status,
+				homeScore: match.home_score,
+				awayScore: match.away_score,
+			}).run();
+		} catch (err) {
+			// Best effort: the guard must block even if the audit table is missing.
+			console.warn('[acta-sync] could not write reset_blocked audit row', err);
+		}
+		console.warn(
+			`[acta-sync] reset blocked matchId=${matchId} matchDate=${match.date} today=${today} status=${match.status} actaGameId=${body.actaGameId ?? '-'}`,
+		);
+		return {
+			ok: false,
+			error: `Reset bloqueado: el partido es del ${match.date} y hoy es ${today}. Corregí el resultado desde el admin.`,
+			status: 409,
+		};
+	}
+
 	const statements = [
 		...clearResultStatements(matchId),
 		db
@@ -340,6 +407,7 @@ export async function applyActaSync(body: ActaSyncPayload): Promise<ActaSyncResu
 				 WHERE id = ?`,
 			)
 			.bind(matchId),
+		resultEvent('reset', { status: 'scheduled', homeScore: null, awayScore: null }),
 	];
 	await db.batch(statements);
 	await recomputeStandings();
