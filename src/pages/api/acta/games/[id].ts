@@ -93,8 +93,7 @@ export const PUT: APIRoute = async ({ params, request, cookies }) => {
 	let pwaSynced = false;
 	let pwaError: string | undefined;
 
-	if (state.started || state.locked) {
-		const mode: 'live' | 'final' = state.locked ? 'final' : 'live';
+	if (state.locked) {
 		const payload = deriveSyncPayloadFromActaState(
 			{
 				...state,
@@ -102,7 +101,6 @@ export const PUT: APIRoute = async ({ params, request, cookies }) => {
 				meta: { ...state.meta, pwaMatchId },
 			},
 			summary,
-			mode,
 		);
 		const syncRes = await applyActaSync(payload);
 		if (syncRes.ok) {
@@ -177,13 +175,28 @@ export const DELETE: APIRoute = async ({ params, request, cookies, url }) => {
 		.bind(id)
 		.first()) as unknown as { match_id: number | null; locked: number } | null;
 
-	if (!liveOnly && !webOnly && auth.user.role !== 'admin') {
+	// The live scoreboard feed was removed; `liveOnly` is accepted as a no-op
+	// so older clients do not delete the acta or reset the match.
+	if (liveOnly) {
+		return json({ ok: true, ignored: true });
+	}
+
+	// Unpublish the public summary without destroying the game or its result.
+	if (webOnly) {
+		if (existing) {
+			await db
+				.prepare("UPDATE acta_games SET token = NULL, summary = '{}' WHERE id = ?")
+				.bind(id)
+				.run();
+		}
+		return json({ ok: true, webCleared: true });
+	}
+
+	if (auth.user.role !== 'admin') {
 		return json({ error: 'Sin permiso' }, 403);
 	}
 
-	if (!webOnly) {
-		await db.prepare('DELETE FROM acta_games WHERE id = ?').bind(id).run();
-	}
+	await db.prepare('DELETE FROM acta_games WHERE id = ?').bind(id).run();
 
 	let matchId = existing?.match_id ?? (meta.pwaMatchId ? Number(meta.pwaMatchId) : null);
 	if (!matchId && id.startsWith('m')) {

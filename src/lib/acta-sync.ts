@@ -28,7 +28,7 @@ export interface ActaSyncPayload {
 	week?: number | null;
 	homeTeam?: string;
 	awayTeam?: string;
-	mode: 'live' | 'final' | 'reset';
+	mode: 'final' | 'reset';
 	actaGameId?: string;
 	homeScore: number;
 	awayScore: number;
@@ -51,7 +51,7 @@ export interface ActaSyncPayload {
 export type ActaSyncResult =
 	| {
 			ok: true;
-			mode: 'live' | 'final' | 'reset';
+			mode: 'final' | 'reset';
 			matchId: number;
 			resolvedBy: 'matchId' | 'week+teams';
 			homeScore?: number;
@@ -216,8 +216,8 @@ async function resolvePlayerId(
 }
 
 export async function applyActaSync(body: ActaSyncPayload): Promise<ActaSyncResult> {
-	if (body.mode !== 'live' && body.mode !== 'final' && body.mode !== 'reset') {
-		return { ok: false, error: 'mode inválido (usa live, final o reset)', status: 400 };
+	if (body.mode !== 'final' && body.mode !== 'reset') {
+		return { ok: false, error: 'mode inválido (usa final o reset)', status: 400 };
 	}
 
 	const resolved = await resolveMatchId(body);
@@ -236,77 +236,6 @@ export async function applyActaSync(body: ActaSyncPayload): Promise<ActaSyncResu
 	const awayScore = Math.max(0, Math.round(Number(body.awayScore) || 0));
 	const hq = body.quarters?.home ?? {};
 	const aq = body.quarters?.away ?? {};
-
-	if (body.mode === 'live') {
-		if (match.status !== 'scheduled') {
-			return {
-				ok: false,
-				error: 'Solo se puede sincronizar live en partidos programados',
-				status: 409,
-			};
-		}
-
-		await db
-			.prepare(
-				`INSERT INTO live_matches (
-					match_id, home_score, away_score, period, clock_ms, shot_sec,
-					home_q1, home_q2, home_q3, home_q4,
-					away_q1, away_q2, away_q3, away_q4,
-					home_ot1, home_ot2, home_ot3,
-					away_ot1, away_ot2, away_ot3,
-					pbp_json, stats_json, acta_game_id, updated_at
-				) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now'))
-				ON CONFLICT(match_id) DO UPDATE SET
-					home_score = excluded.home_score,
-					away_score = excluded.away_score,
-					period = excluded.period,
-					clock_ms = excluded.clock_ms,
-					shot_sec = excluded.shot_sec,
-					home_q1 = excluded.home_q1, home_q2 = excluded.home_q2, home_q3 = excluded.home_q3, home_q4 = excluded.home_q4,
-					away_q1 = excluded.away_q1, away_q2 = excluded.away_q2, away_q3 = excluded.away_q3, away_q4 = excluded.away_q4,
-					home_ot1 = excluded.home_ot1, home_ot2 = excluded.home_ot2, home_ot3 = excluded.home_ot3,
-					away_ot1 = excluded.away_ot1, away_ot2 = excluded.away_ot2, away_ot3 = excluded.away_ot3,
-					pbp_json = excluded.pbp_json,
-					stats_json = excluded.stats_json,
-					acta_game_id = excluded.acta_game_id,
-					updated_at = datetime('now')`,
-			)
-			.bind(
-				matchId,
-				homeScore,
-				awayScore,
-				Math.max(1, Math.round(Number(body.period) || 1)),
-				Math.max(0, Math.round(Number(body.clockMs) || 0)),
-				body.shotSec ?? null,
-				hq.q1 ?? null,
-				hq.q2 ?? null,
-				hq.q3 ?? null,
-				hq.q4 ?? null,
-				aq.q1 ?? null,
-				aq.q2 ?? null,
-				aq.q3 ?? null,
-				aq.q4 ?? null,
-				hq.ot1 ?? null,
-				hq.ot2 ?? null,
-				hq.ot3 ?? null,
-				aq.ot1 ?? null,
-				aq.ot2 ?? null,
-				aq.ot3 ?? null,
-				body.pbp ? JSON.stringify(body.pbp.slice(0, 200)) : null,
-				body.players ? JSON.stringify(body.players) : null,
-				body.actaGameId ?? null,
-			)
-			.run();
-
-		return {
-			ok: true,
-			mode: 'live',
-			matchId,
-			resolvedBy: resolved.resolvedBy,
-			homeScore,
-			awayScore,
-		};
-	}
 
 	if (body.mode === 'final') {
 		const [homeExisting, awayExisting] = await Promise.all([
@@ -351,7 +280,6 @@ export async function applyActaSync(body: ActaSyncPayload): Promise<ActaSyncResu
 					matchId,
 				),
 			db.prepare('DELETE FROM match_stats WHERE match_id = ?').bind(matchId),
-			db.prepare('DELETE FROM live_matches WHERE match_id = ?').bind(matchId),
 		];
 
 		const insertStat = async (
@@ -402,7 +330,6 @@ export async function applyActaSync(body: ActaSyncPayload): Promise<ActaSyncResu
 	// reset
 	const statements = [
 		...clearResultStatements(matchId),
-		db.prepare('DELETE FROM live_matches WHERE match_id = ?').bind(matchId),
 		db
 			.prepare(
 				`UPDATE matches SET
@@ -483,7 +410,6 @@ function toMax(period: number): number {
 export function deriveSyncPayloadFromActaState(
 	state: ActaGameState,
 	summary: ActaGameSummary | undefined,
-	mode: 'live' | 'final',
 ): ActaSyncPayload {
 	const period = Math.max(1, Math.round(Number(state.period) || 1));
 	const activeEvents = (state.events ?? []).filter((e) => !e.void);
@@ -574,22 +500,15 @@ export function deriveSyncPayloadFromActaState(
 					: to[period] || 0;
 
 		const buildQuarters = (): QuarterPayload => {
-			const q: QuarterPayload = {
-				q1: period >= 1 ? (per[1] ?? 0) : null,
-				q2: period >= 2 || per[2] != null ? (per[2] ?? 0) : null,
-				q3: period >= 3 || per[3] != null ? (per[3] ?? 0) : null,
-				q4: period >= 4 || per[4] != null ? (per[4] ?? 0) : null,
+			return {
+				q1: per[1] ?? 0,
+				q2: per[2] ?? 0,
+				q3: per[3] ?? 0,
+				q4: per[4] ?? 0,
 				ot1: period >= 5 || per[5] != null ? (per[5] ?? 0) : null,
 				ot2: period >= 6 || per[6] != null ? (per[6] ?? 0) : null,
 				ot3: period >= 7 || per[7] != null ? (per[7] ?? 0) : null,
 			};
-			if (mode === 'final') {
-				q.q1 = per[1] ?? 0;
-				q.q2 = per[2] ?? 0;
-				q.q3 = per[3] ?? 0;
-				q.q4 = per[4] ?? 0;
-			}
-			return q;
 		};
 
 		return {
@@ -610,7 +529,7 @@ export function deriveSyncPayloadFromActaState(
 		week: Number.isInteger(roundNum) && roundNum > 0 ? roundNum : null,
 		homeTeam: state.teams?.[0]?.name || '',
 		awayTeam: state.teams?.[1]?.name || '',
-		mode,
+		mode: 'final',
 		actaGameId: state.id || undefined,
 		homeScore: teams[0].score,
 		awayScore: teams[1].score,
