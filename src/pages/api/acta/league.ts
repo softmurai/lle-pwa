@@ -205,7 +205,10 @@ export const PUT: APIRoute = async ({ request, cookies }) => {
 	if (!auth.valid) {
 		return json({ error: 'No autenticado' }, 401);
 	}
-	if (auth.user.role !== 'admin') {
+	// Both table roles manage the acta league overlay (teams, rosters, colours,
+	// officials, calendar editor). The real teams/players/matches tables stay
+	// read-only here: GET always re-stitches them from the canonical DB.
+	if (!['admin', 'arbitro'].includes(auth.user.role)) {
 		return json({ error: 'Sin permiso' }, 403);
 	}
 
