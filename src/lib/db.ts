@@ -830,12 +830,3 @@ export function clearResultStatements(matchId: number): D1PreparedStatement[] {
 		env.lle_pwa.prepare('DELETE FROM match_stats WHERE match_id = ?').bind(matchId),
 	];
 }
-
-/** Statements to clear live/final result artifacts for sync reset/finalize flows. */
-export function clearLiveAndResultStatements(matchId: number): D1PreparedStatement[] {
-	return [
-		...clearResultStatements(matchId),
-		env.lle_pwa.prepare('DELETE FROM live_matches WHERE match_id = ?').bind(matchId),
-		env.lle_pwa.prepare('UPDATE matches SET pbp_json = NULL WHERE id = ?').bind(matchId),
-	];
-}
